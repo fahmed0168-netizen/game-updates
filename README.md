@@ -31,6 +31,18 @@ new you publish as a public repo with a release shows up on its own.
    for this itself the first time you install a game.
 3. Allow installs once and it will not ask again.
 
+## Why the download trusts its own roots
+
+Android 7.0 shipped in 2016. GitHub's download host
+(`release-assets.githubusercontent.com`) now presents a Let's Encrypt chain that ends at
+ISRG Root X1, which only reached Android in 7.1.1, so the phone's own trust store answers
+"Trust anchor for certification path not found" on the second hop of every download.
+
+The app therefore uses the system trust store first and, only if that fails, a small bundled set
+of public roots (`assets/roots/`, ISRG Root X1 and X2). Hostname checking is unchanged. The
+download is then checked before it is offered for install: its byte length and its SHA-256 must
+match the release the list came from, and it must be a real APK archive.
+
 ## GitHub rate limit
 
 The app uses GitHub's public API without a login, which allows 60 requests an hour per address.
