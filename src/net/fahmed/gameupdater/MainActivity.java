@@ -437,7 +437,7 @@ public class MainActivity extends Activity {
         new Thread(new Runnable() {
             public void run() {
                 try {
-                    final List<GitHub.Game> fresh = GitHub.fetch();
+                    final List<GitHub.Game> fresh = GitHub.fetch(getApplicationContext());
                     GitHub.writeCache(MainActivity.this, fresh);
                     ui.post(new Runnable() {
                         public void run() {
