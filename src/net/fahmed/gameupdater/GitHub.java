@@ -47,6 +47,7 @@ final class GitHub {
         boolean hasApk;
         boolean hasPages;
         String pagesUrl;
+        String digest;
 
         JSONObject toJson() throws JSONException {
             JSONObject o = new JSONObject();
@@ -62,6 +63,7 @@ final class GitHub {
             o.put("hasApk", hasApk);
             o.put("hasPages", hasPages);
             o.put("pagesUrl", pagesUrl);
+            o.put("digest", digest);
             return o;
         }
 
@@ -79,6 +81,7 @@ final class GitHub {
             g.hasApk = o.optBoolean("hasApk");
             g.hasPages = o.optBoolean("hasPages");
             g.pagesUrl = o.optString("pagesUrl");
+            g.digest = o.optString("digest");
             return g;
         }
     }
@@ -89,9 +92,9 @@ final class GitHub {
     }
 
     /** All repos with at least one release, newest update first. */
-    static List<Game> fetch() throws IOException, JSONException {
+    static List<Game> fetch(Context ctx) throws IOException, JSONException {
         List<Game> out = new ArrayList<Game>();
-        JSONArray repos = new JSONArray(get("https://api.github.com/users/" + OWNER + "/repos?per_page=100&sort=updated"));
+        JSONArray repos = new JSONArray(get(ctx, "https://api.github.com/users/" + OWNER + "/repos?per_page=100&sort=updated"));
         for (int i = 0; i < repos.length(); i++) {
             JSONObject r = repos.getJSONObject(i);
             String repo = r.optString("name");
@@ -100,7 +103,7 @@ final class GitHub {
             if (NOT_GAMES.contains(repo)) continue;
             JSONArray releases;
             try {
-                releases = new JSONArray(get("https://api.github.com/repos/" + OWNER + "/" + repo + "/releases?per_page=10"));
+                releases = new JSONArray(get(ctx, "https://api.github.com/repos/" + OWNER + "/" + repo + "/releases?per_page=10"));
             } catch (IOException e) {
                 String m = e.getMessage();
                 if (m != null && m.indexOf("limiting") >= 0) throw e;
@@ -136,6 +139,7 @@ final class GitHub {
                         g.apkName = an;
                         g.apkUrl = a.optString("browser_download_url");
                         g.apkSize = a.optLong("size");
+                        g.digest = a.optString("digest");
                         g.hasApk = true;
                         break;
                     }
@@ -160,7 +164,7 @@ final class GitHub {
         return sb.toString();
     }
 
-    private static String get(String url) throws IOException {
+    private static String get(Context ctx, String url) throws IOException {
         HttpURLConnection c = null;
         try {
             c = (HttpURLConnection) new URL(url).openConnection();
@@ -168,6 +172,14 @@ final class GitHub {
             c.setReadTimeout(25000);
             c.setRequestProperty("User-Agent", "GameUpdates/1.0 (Android)");
             c.setRequestProperty("Accept", "application/vnd.github+json");
+            if (c instanceof javax.net.ssl.HttpsURLConnection) {
+                try {
+                    ((javax.net.ssl.HttpsURLConnection) c)
+                            .setSSLSocketFactory(Tls.context(ctx).getSocketFactory());
+                } catch (Exception e) {
+                    throw new IOException("could not set up TLS");
+                }
+            }
             int code = c.getResponseCode();
             String body = readAll(code >= 400 ? c.getErrorStream() : c.getInputStream());
             if (code == 403 || code == 429) {
