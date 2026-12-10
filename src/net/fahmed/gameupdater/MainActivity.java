@@ -57,6 +57,7 @@ public class MainActivity extends Activity {
     private long fetchedAt;
     private long lastAttempt;
     private boolean loading;
+    private String lastError;
 
     private final Downloads.Listener downloadListener = new Downloads.Listener() {
         public void onProgress(final String repo, final int pct) {
@@ -107,8 +108,6 @@ public class MainActivity extends Activity {
         }
         if (cache == null || System.currentTimeMillis() - cache.fetched > STALE_MS) {
             refresh();
-        } else {
-            subtitle.setText(checkedLine());
         }
     }
 
@@ -159,6 +158,8 @@ public class MainActivity extends Activity {
         subLp.topMargin = dp(6);
 
         subtitle = label("github.com/" + GitHub.OWNER, 12, false, DIM);
+        subtitle.setSingleLine(true);
+        subtitle.setEllipsize(TextUtils.TruncateAt.END);
         subRow.addView(subtitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         refresh = label("REFRESH", 13, true, BG);
@@ -202,15 +203,21 @@ public class MainActivity extends Activity {
         rests.clear();
         list.removeAllViews();
 
+        if (lastError != null && lastError.length() > 0) {
+            TextView err = label(lastError, 13, false, WARN);
+            err.setPadding(0, dp(2), 0, dp(10));
+            list.addView(err);
+        }
         if (games.isEmpty()) {
-            message("No games found on your account yet.");
+            message(lastError != null ? "Tap REFRESH to try again."
+                    : "No games found on your account yet.");
             return;
         }
         for (int i = 0; i < games.size(); i++) list.addView(buildRow(games.get(i)));
 
         initSeen();
 
-        TextView foot = label(checkedLine(), 12, false, DIM);
+        TextView foot = label(footerLine(), 12, false, DIM);
         foot.setPadding(0, dp(4), 0, 0);
         list.addView(foot);
     }
@@ -438,8 +445,9 @@ public class MainActivity extends Activity {
                             fetchedAt = System.currentTimeMillis();
                             loading = false;
                             refresh.setText("REFRESH");
+                            lastError = null;
                             subtitle.setTextColor(DIM);
-                            subtitle.setText(checkedLine());
+                            subtitle.setText("github.com/" + GitHub.OWNER);
                             render();
                         }
                     });
@@ -448,11 +456,14 @@ public class MainActivity extends Activity {
                         public void run() {
                             loading = false;
                             refresh.setText("REFRESH");
-                            String m = e.getMessage() == null ? "Could not reach GitHub" : e.getMessage();
-                            subtitle.setTextColor(WARN);
-                            subtitle.setText(m);
-                            if (games.isEmpty()) message(m);
-                            else Toast.makeText(MainActivity.this, m, Toast.LENGTH_LONG).show();
+                            lastError = e.getMessage() == null ? "Could not reach GitHub" : e.getMessage();
+                            subtitle.setTextColor(DIM);
+                            subtitle.setText("github.com/" + GitHub.OWNER);
+                            if (games.isEmpty()) render();
+                            else {
+                                render();
+                                Toast.makeText(MainActivity.this, lastError, Toast.LENGTH_LONG).show();
+                            }
                         }
                     });
                 }
@@ -462,9 +473,9 @@ public class MainActivity extends Activity {
 
     // -------------------------------------------------------------- text
 
-    private String checkedLine() {
-        if (fetchedAt == 0) return "github.com/" + GitHub.OWNER;
-        return "Updated " + ago(fetchedAt) + "  ·  " + GitHub.OWNER;
+    private String footerLine() {
+        if (fetchedAt == 0) return "";
+        return "Updated " + ago(fetchedAt) + "  ·  " + games.size() + " games";
     }
 
     private String versionLine(GitHub.Game g) {
