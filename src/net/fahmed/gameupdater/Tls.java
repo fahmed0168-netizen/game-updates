@@ -35,8 +35,18 @@ final class Tls {
     private Tls() {
     }
 
-    static synchronized SSLContext context(Context app) throws Exception {
+    /** Returns null when the extra roots cannot be loaded; callers then use the platform default. */
+    static synchronized SSLContext context(Context app) {
         if (context != null) return context;
+        try {
+            context = build(app);
+        } catch (Throwable t) {
+            context = null;
+        }
+        return context;
+    }
+
+    private static SSLContext build(Context app) throws Exception {
 
         TrustManagerFactory system = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
         system.init((KeyStore) null);
