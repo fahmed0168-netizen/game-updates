@@ -29,7 +29,7 @@ final class GitHub {
 
     /** Repos in his account that are tools, not games. */
     private static final Set<String> NOT_GAMES = new HashSet<String>(Arrays.asList(
-            "keyboard-manager", "cmd-blocks"));
+            "keyboard-manager", "cmd-blocks", "game-updates"));
 
     private GitHub() {
     }
