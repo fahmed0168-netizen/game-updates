@@ -173,11 +173,9 @@ final class GitHub {
             c.setRequestProperty("User-Agent", "GameUpdates/1.0 (Android)");
             c.setRequestProperty("Accept", "application/vnd.github+json");
             if (c instanceof javax.net.ssl.HttpsURLConnection) {
-                try {
-                    ((javax.net.ssl.HttpsURLConnection) c)
-                            .setSSLSocketFactory(Tls.context(ctx).getSocketFactory());
-                } catch (Exception e) {
-                    throw new IOException("could not set up TLS");
+                javax.net.ssl.SSLContext tls = Tls.context(ctx);
+                if (tls != null) {
+                    ((javax.net.ssl.HttpsURLConnection) c).setSSLSocketFactory(tls.getSocketFactory());
                 }
             }
             int code = c.getResponseCode();
