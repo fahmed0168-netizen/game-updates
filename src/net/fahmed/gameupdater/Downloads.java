@@ -125,11 +125,9 @@ final class Downloads {
             c.setReadTimeout(30000);
             c.setRequestProperty("User-Agent", "GameUpdates/1.0 (Android)");
             if (c instanceof HttpsURLConnection) {
-                try {
-                    ((HttpsURLConnection) c).setSSLSocketFactory(Tls.context(app).getSocketFactory());
-                } catch (Exception e) {
-                    c.disconnect();
-                    throw new IOException("could not set up TLS");
+                javax.net.ssl.SSLContext tls = Tls.context(app);
+                if (tls != null) {
+                    ((HttpsURLConnection) c).setSSLSocketFactory(tls.getSocketFactory());
                 }
             }
             int code = c.getResponseCode();
