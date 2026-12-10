@@ -40,7 +40,8 @@ public class MainActivity extends Activity {
     private static final int WHITE = 0xFFFFFFFF;
     private static final int DIM = 0xFF9AA0B4;
     private static final int WARN = 0xFFFFC65C;
-    private static final long STALE_MS = 10L * 60L * 1000L;
+    private static final long STALE_MS = 30L * 60L * 1000L;
+    private static final long MIN_GAP_MS = 60L * 1000L;
 
     private LinearLayout list;
     private TextView subtitle;
@@ -54,6 +55,7 @@ public class MainActivity extends Activity {
 
     private List<GitHub.Game> games = new ArrayList<GitHub.Game>();
     private long fetchedAt;
+    private long lastAttempt;
     private boolean loading;
 
     private final Downloads.Listener downloadListener = new Downloads.Listener() {
@@ -416,6 +418,12 @@ public class MainActivity extends Activity {
 
     private void refresh() {
         if (loading) return;
+        long now = System.currentTimeMillis();
+        if (!games.isEmpty() && lastAttempt > 0 && now - lastAttempt < MIN_GAP_MS) {
+            Toast.makeText(this, "Just checked GitHub a moment ago", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        lastAttempt = now;
         loading = true;
         refresh.setText("...");
         subtitle.setText("Checking GitHub...");
@@ -430,6 +438,7 @@ public class MainActivity extends Activity {
                             fetchedAt = System.currentTimeMillis();
                             loading = false;
                             refresh.setText("REFRESH");
+                            subtitle.setTextColor(DIM);
                             subtitle.setText(checkedLine());
                             render();
                         }
@@ -440,7 +449,8 @@ public class MainActivity extends Activity {
                             loading = false;
                             refresh.setText("REFRESH");
                             String m = e.getMessage() == null ? "Could not reach GitHub" : e.getMessage();
-                            subtitle.setText(checkedLine());
+                            subtitle.setTextColor(WARN);
+                            subtitle.setText(m);
                             if (games.isEmpty()) message(m);
                             else Toast.makeText(MainActivity.this, m, Toast.LENGTH_LONG).show();
                         }
