@@ -10,7 +10,7 @@ rm -rf build && mkdir -p build/gen build/obj build/dex
 
 "$BT/aapt2" compile --dir res -o build/res.zip
 "$BT/aapt2" link -o build/base.apk -I "$AJ" --manifest AndroidManifest.xml -R build/res.zip \
-  --java build/gen --min-sdk-version 21 --target-sdk-version 32 \
+  -A assets --java build/gen --min-sdk-version 21 --target-sdk-version 32 \
   --version-code "$VCODE" --version-name "$VER" --auto-add-overlay
 
 javac -encoding UTF-8 -source 8 -target 8 -nowarn -bootclasspath "$AJ" -d build/obj $(find src build/gen -name '*.java')
